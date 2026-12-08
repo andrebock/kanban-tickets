@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Tickets WhatsApp e Chat · Kanban</title>
+<meta name="claude:search" content="Painel kanban com duas telas que se alternam por abas: tickets da rotina de mensagens de WhatsApp e Google Chat (Na fila, Aberta, Pronta, Concluída, Avisada) e tickets de suporte do Peretto Ops (Novo, Respondeu, Cumprir, Aguardando solicitante, No plano). Cada card traz canal ou tela, prazos e dias de espera, com filtros. Visual escuro com destaques em laranja, estilo painel de monitoramento.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070b18;--bg2:#0b1124;--card:#0e1530;--line:#253058;--txt:#e7eaf6;--mut:#8992b4;
+  --reg:#7aa2ff;--ok:#2ee59d;--warn:#ffb020;--err:#ff4d6d;--run:#22d3ee;--off:#6b7394;--wait:#9b8cff;--acc:#ff7a1a;
+  --mono:'JetBrains Mono',Consolas,'Courier New',monospace;--sans:Inter,'Segoe UI',Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(1100px 560px at 50% -180px,#18245a 0,transparent 62%),
+  linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px) 0 0/100% 28px,var(--bg);
+  color:var(--txt);font-family:var(--sans);min-height:100vh}
+.wrap{max-width:1500px;margin:0 auto;padding:32px 16px 56px}
+header{text-align:center}
+h1{margin:0;font-size:clamp(26px,4.2vw,42px);font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+h1 em{font-style:normal;color:var(--acc);text-shadow:0 0 22px rgba(255,122,26,.45)}
+.sub{margin-top:8px;color:var(--mut);font:11px var(--mono);letter-spacing:1.5px;text-transform:uppercase}
+.sub b{color:var(--txt);font-weight:600}
+.tabs{display:inline-flex;gap:4px;margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tab{font:700 13px var(--mono);color:var(--mut);background:transparent;border:0;border-radius:9px;padding:9px 18px;cursor:pointer;transition:.15s}
+.tab:hover{color:var(--txt)}
+.tab.on{color:#060a14;background:var(--acc);box-shadow:0 0 16px -4px var(--acc)}
+.tab small{font-weight:600;opacity:.75;margin-left:6px}
+.bar{display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.btn{font:600 12px var(--mono);color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:8px;
+  padding:7px 12px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.btn:hover{border-color:var(--acc);box-shadow:0 0 14px -4px var(--acc)}
+.btn.on{border-color:var(--acc);color:var(--acc)}
+.pills{display:flex;gap:6px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.pill{font:600 11px var(--mono);padding:3px 8px;border-radius:6px;border:1px solid currentColor;background:rgba(255,255,255,.02)}
+
+.board{display:grid;grid-template-columns:repeat(var(--n,5),minmax(240px,1fr));gap:16px;margin-top:28px;overflow-x:auto;padding-bottom:8px;align-items:start}
+.col{--c:var(--acc);background:linear-gradient(180deg,rgba(255,255,255,.025),transparent 40%),var(--card);
+  border:1px solid var(--c);border-radius:12px;padding:12px;box-shadow:0 0 26px -10px var(--c);min-height:160px}
+.chead{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.tag{font:700 10px var(--mono);color:var(--c);border:1px solid var(--c);border-radius:4px;padding:1px 5px}
+.ctitle{font-weight:800;font-size:14px}
+.cnt{margin-left:auto;font:700 12px var(--mono);color:#060a14;background:var(--c);border-radius:999px;min-width:22px;text-align:center;padding:1px 7px}
+.cdesc{font:10.5px/1.4 var(--mono);color:var(--mut);margin:0 0 10px}
+.tk{--s:var(--c);background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--s);border-radius:9px;padding:10px 11px;margin-top:9px}
+.trow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.num{font:700 12px var(--mono);color:var(--s)}
+.badge{font:700 9.5px var(--mono);letter-spacing:.6px;padding:2px 6px;border-radius:4px;color:var(--mut);border:1px solid var(--line);white-space:nowrap}
+.badge.wa{color:var(--ok);border-color:rgba(46,229,157,.45)}
+.badge.chat{color:var(--reg);border-color:rgba(122,162,255,.5)}
+.badge.sla{color:var(--err);border-color:rgba(255,77,109,.55)}
+.badge.teste{color:var(--wait);border-color:rgba(155,140,255,.5)}
+.oque{font-size:13px;font-weight:600;line-height:1.35;margin-top:6px}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font:11px var(--mono);color:var(--mut);margin-top:8px}
+.meta b{color:var(--txt);font-weight:600;word-break:break-word}
+.late{color:var(--err)!important}
+.pag{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font:700 11px var(--mono);color:var(--txt)}
+.pag span{text-align:center;line-height:1.3}
+.pag small{display:block;font-weight:400;color:var(--mut);font-size:10px}
+.pbtn{font:700 14px var(--mono);color:var(--c);background:var(--bg2);border:1px solid var(--c);border-radius:8px;width:32px;height:28px;cursor:pointer}
+.pbtn:hover:not(:disabled){box-shadow:0 0 12px -3px var(--c)}
+.pbtn:disabled{opacity:.3;cursor:not-allowed}
+.vazio{color:var(--mut);font:12px var(--mono);margin-top:12px;text-align:center;opacity:.7}
+.foot{margin-top:26px;border:1px dashed var(--line);border-radius:12px;padding:12px 14px;font:12px/1.6 var(--mono);color:var(--mut)}
+.foot b{color:var(--warn)}
+@media(max-width:900px){.board{grid-template-columns:repeat(var(--n,5),82vw)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Tickets <em id="h1em"></em></h1>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="sub" id="sub" style="margin-top:14px"></div>
+  <div class="pills" id="pills"></div>
+  <div class="bar" id="filtros"></div>
+</header>
+<div class="board" id="board"></div>
+<div class="foot" id="foot"></div>
+</div>
+<script>
+const DADOS=/*DADOS*/{"gerado":"2026-12-08T12:46:37.353Z","mensagens":[{"numero":7,"canal":"whatsapp","oque":"Ajustar o alerta de cliente sem resposta para ignorar avisos informativos que não pedem nada","destino":"nod-entrada","projeto":null,"previsto":"2026-11-27T18:00","aberta_em":"2026-11-26T13:30","concluida_em":null,"status":"avisada","avisos":[]},{"numero":8,"canal":"whatsapp","oque":"Implementar no Peretto Ops as telas de POPs (Base de Conhecimento e Lançar padrão) do redesign, sem dados, mantendo layout, links úteis e manual da Peretto","destino":"plano:peretto-ops","projeto":null,"previsto":"2026-11-27T18:00","aberta_em":"2026-11-26T20:39","concluida_em":"2026-11-27T14:22","status":"avisada","avisos":[]},{"numero":12,"canal":"whatsapp","oque":"Ajustar o alerta de cliente sem resposta para não disparar quando o cliente responde a um pedido da CSM só com imagem ou arquivo, sem pergunta","destino":"nod-entrada","projeto":null,"previsto":"2026-11-27T18:00","aberta_em":"2026-11-27T09:30","concluida_em":"2026-11-27T14:26","status":"avisada","avisos":[]},{"numero":13,"canal":"chat","oque":"Ajustar front e backend das telas de Comitê de Liderança e Planos de Ação (alinhado na Planning Ops de 30/11)","destino":"sessao","projeto":"interno\\peretto-ops","previsto":"2026-12-01T17:00","aberta_em":"2026-11-30T16:38","concluida_em":"2026-12-01T10:14","status":"avisada","avisos":[{"em":"2026-12-01T10:14","tipo":"conclusao","acao":"aviso 2026-12-01-1013 A1"}]},{"numero":14,"canal":"chat","oque":"Traqueamento + integração + conversões do Cimas (site e WhatsApp), executor Guilherme Fuhr","destino":"ekyte","projeto":null,"previsto":"2026-12-07T18:00","aberta_em":"2026-12-04T10:36","concluida_em":null,"status":"aberta","avisos":[{"em":"2026-12-08T08:55","tipo":"atraso-dispensado","motivo":"André: tocando pelo eKyte, sem aviso de atraso à solicitante"}]},{"numero":15,"canal":"whatsapp","oque":"LDR Leads/LDR IA: limite de créditos por usuário e empresa (consumo por busca, bloqueio ao passar do limite, admin gerencia), gasto pela API de custos da OpenAI por modelo e projeto, saldo pela API da Assertiva","destino":"sessao","projeto":"interno\\ldr-ia","previsto":"2026-12-14T18:00","aberta_em":"2026-12-07T14:20","concluida_em":null,"status":"aberta","avisos":[]}],"peretto":{"fila_gerada":"2026-12-08T11:47:46.7558173Z","tickets":[{"ticket":"704d7bf5","tela":"/solucoes-comerciais/projetos/56edae72-2641-407e-9120-be055bceb40f","aberto_em":"2026-12-03 18:48:48.187703+00","teste":false,"anexo":true,"plano":0,"etapa":"respondeu","espera_dias":1,"fora_do_sla":false,"sla_prazo":null},{"ticket":"f4bd19c9","tela":"/inside-sales","aberto_em":"2026-12-03 16:31:14.481599+00","teste":false,"anexo":true,"plano":0,"etapa":"respondeu","espera_dias":0.9,"fora_do_sla":false,"sla_prazo":null},{"ticket":"4a4715a2","tela":"/solucoes-comerciais/projetos","aberto_em":"2026-12-07 14:10:40.073008+00","teste":false,"anexo":true,"plano":0,"etapa":"novo","espera_dias":0.9,"fora_do_sla":false,"sla_prazo":"2026-12-08T23:59:59"},{"ticket":"bd6023fb","tela":"/inside-sales","aberto_em":"2026-12-03 11:52:15.750678+00","teste":false,"anexo":true,"plano":0,"etapa":"respondeu","espera_dias":0.9,"fora_do_sla":false,"sla_prazo":null},{"ticket":"a524408d","tela":"/solucoes-comerciais/projetos","aberto_em":"2026-12-07 13:57:19.301916+00","teste":false,"anexo":true,"plano":0,"etapa":"novo","espera_dias":0.9,"fora_do_sla":false,"sla_prazo":"2026-12-08T23:59:59"},{"ticket":"d09aa170","tela":"/bsc","aberto_em":"2026-12-07 14:32:49.216152+00","teste":false,"anexo":false,"plano":0,"etapa":"novo","espera_dias":0.9,"fora_do_sla":false,"sla_prazo":"2026-12-08T23:59:59"},{"ticket":"abbb9696","tela":"/solucoes-comerciais/projetos","aberto_em":"2026-12-07 16:30:24.725527+00","teste":false,"anexo":false,"plano":0,"etapa":"novo","espera_dias":0.8,"fora_do_sla":false,"sla_prazo":"2026-12-08T23:59:59"},{"ticket":"6886d5bb","tela":"/clientes/924160728","aberto_em":"2026-11-23 17:18:57.721328+00","teste":false,"anexo":false,"plano":0,"etapa":"respondeu","espera_dias":0.8,"fora_do_sla":false,"sla_prazo":null},{"ticket":"39b8d9f3","tela":"/pops/base-conhecimento","aberto_em":"2026-11-30 14:28:59.021254+00","teste":false,"anexo":false,"plano":2,"etapa":"respondeu","espera_dias":0.8,"fora_do_sla":false,"sla_prazo":null},{"ticket":"ea98cd2f","tela":"/clientes/924160728","aberto_em":"2026-12-01 19:50:11.022976+00","teste":false,"anexo":false,"plano":0,"etapa":"respondeu","espera_dias":0.8,"fora_do_sla":false,"sla_prazo":null},{"ticket":"c819b1f0","tela":"/solucoes-comerciais/isaas","aberto_em":"2026-12-04 01:56:24.327725+00","teste":false,"anexo":true,"plano":0,"etapa":"respondeu","espera_dias":0.8,"fora_do_sla":false,"sla_prazo":null},{"ticket":"c9a4c7fe","tela":"/solucoes-comerciais/isaas","aberto_em":"2026-12-07 19:35:45.181242+00","teste":false,"anexo":false,"plano":0,"etapa":"novo","espera_dias":0.7,"fora_do_sla":false,"sla_prazo":"2026-12-08T23:59:59"},{"ticket":"6473cbc1","tela":"/servicos","aberto_em":"2026-12-07 18:23:19.557748+00","teste":false,"anexo":true,"plano":0,"etapa":"novo","espera_dias":0.7,"fora_do_sla":false,"sla_prazo":"2026-12-08T23:59:59"},{"ticket":"ae09c219","tela":"/clientes","aberto_em":"2026-12-07 22:08:33.867804+00","teste":false,"anexo":false,"plano":0,"etapa":"novo","espera_dias":0.6,"fora_do_sla":false,"sla_prazo":"2026-12-08T23:59:59"},{"ticket":"335a2efe","tela":"/servicos","aberto_em":"2026-12-07 22:00:32.447505+00","teste":false,"anexo":false,"plano":0,"etapa":"novo","espera_dias":0.6,"fora_do_sla":false,"sla_prazo":"2026-12-08T23:59:59"},{"ticket":"07d57d57","tela":"/bsc","aberto_em":"2026-11-12 17:57:56.625956+00","teste":false,"anexo":false,"plano":0,"etapa":"aguardando","dias_aberto":25.7,"cobranca_em":4,"dias_sem_fala":3.4},{"ticket":"74875b91","tela":"/bsc","aberto_em":"2026-11-21 13:36:46.927159+00","teste":false,"anexo":true,"plano":0,"etapa":"aguardando","dias_aberto":16.9,"cobranca_em":4,"dias_sem_fala":3.4},{"ticket":"cebf7693","tela":"/bsc","aberto_em":"2026-11-21 22:11:49.59794+00","teste":false,"anexo":false,"plano":1,"etapa":"plano","dias_aberto":16.6,"cobranca_em":null,"dias_sem_fala":3.8},{"ticket":"859700bf","tela":"/clientes","aberto_em":"2026-11-23 18:53:25.112125+00","teste":false,"anexo":true,"plano":0,"etapa":"aguardando","dias_aberto":14.7,"cobranca_em":6,"dias_sem_fala":1},{"ticket":"6523ae71","tela":"/inside-sales","aberto_em":"2026-11-24 16:58:17.238179+00","teste":false,"anexo":true,"plano":0,"etapa":"aguardando","dias_aberto":13.8,"cobranca_em":3,"dias_sem_fala":4},{"ticket":"afa0d613","tela":"/clientes/1225155569","aberto_em":"2026-11-24 19:50:52.245361+00","teste":false,"anexo":true,"plano":0,"etapa":"aguardando","dias_aberto":13.7,"cobranca_em":6,"dias_sem_fala":1},{"ticket":"4a7172ef","tela":"/clientes/1171022433","aberto_em":"2026-11-26 14:54:05.399591+00","teste":false,"anexo":false,"plano":0,"etapa":"aguardando","dias_aberto":11.9,"cobranca_em":6,"dias_sem_fala":1},{"ticket":"cd97eacf","tela":"/clientes/928259534","aberto_em":"2026-11-27 19:17:39.400125+00","teste":false,"anexo":true,"plano":0,"etapa":"aguardando","dias_aberto":10.7,"cobranca_em":6,"dias_sem_fala":1},{"ticket":"c9a2d01f","tela":"/inside-sales","aberto_em":"2026-11-30 10:20:00.329131+00","teste":false,"anexo":false,"plano":0,"etapa":"aguardando","dias_aberto":8.1,"cobranca_em":6,"dias_sem_fala":1},{"ticket":"0186a62a","tela":"/bsc","aberto_em":"2026-11-30 14:09:42.703565+00","teste":false,"anexo":false,"plano":0,"etapa":"aguardando","dias_aberto":7.9,"cobranca_em":4,"dias_sem_fala":3.8},{"ticket":"240ce468","tela":"/bsc","aberto_em":"2026-11-30 18:38:23.567033+00","teste":false,"anexo":true,"plano":0,"etapa":"aguardando","dias_aberto":7.7,"cobranca_em":1,"dias_sem_fala":6.8},{"ticket":"9ccec699","tela":"/inside-sales","aberto_em":"2026-11-30 19:20:20.263034+00","teste":false,"anexo":false,"plano":3,"etapa":"plano","dias_aberto":7.7,"cobranca_em":null,"dias_sem_fala":3.8},{"ticket":"54e60749","tela":"/clientes/1320774870","aberto_em":"2026-12-01 13:54:49.507884+00","teste":false,"anexo":true,"plano":0,"etapa":"aguardando","dias_aberto":6.9,"cobranca_em":1,"dias_sem_fala":6},{"ticket":"2bed6fe4","tela":"/solucoes-comerciais/isaas","aberto_em":"2026-12-01 19:06:42.255931+00","teste":false,"anexo":false,"plano":0,"etapa":"aguardando","dias_aberto":6.7,"cobranca_em":4,"dias_sem_fala":3.8},{"ticket":"1f691bda","tela":"/solucoes-comerciais/isaas","aberto_em":"2026-12-01 19:10:05.943701+00","teste":false,"anexo":false,"plano":0,"etapa":"aguardando","dias_aberto":6.7,"cobranca_em":4,"dias_sem_fala":3.8},{"ticket":"f56edf76","tela":"/solucoes-comerciais/projetos","aberto_em":"2026-12-01 20:20:30.669266+00","teste":false,"anexo":false,"plano":0,"etapa":"aguardando","dias_aberto":6.6,"cobranca_em":4,"dias_sem_fala":3.9},{"ticket":"d5f922d6","tela":"/solucoes-comerciais/isaas","aberto_em":"2026-12-01 20:41:50.333896+00","teste":false,"anexo":true,"plano":1,"etapa":"plano","dias_aberto":6.6,"cobranca_em":null,"dias_sem_fala":3.9},{"ticket":"086d2abe","tela":"/solucoes-comerciais/projetos","aberto_em":"2026-12-02 16:51:58.272298+00","teste":false,"anexo":true,"plano":0,"etapa":"aguardando","dias_aberto":5.8,"cobranca_em":4,"dias_sem_fala":3.8},{"ticket":"53a54b9b","tela":"/servicos","aberto_em":"2026-12-02 17:00:57.181112+00","teste":false,"anexo":true,"plano":0,"etapa":"aguardando","dias_aberto":5.8,"cobranca_em":4,"dias_sem_fala":3.8},{"ticket":"6a644520","tela":"/servicos","aberto_em":"2026-12-02 18:06:03.213473+00","teste":false,"anexo":true,"plano":0,"etapa":"aguardando","dias_aberto":5.7,"cobranca_em":4,"dias_sem_fala":3.7},{"ticket":"125b69c7","tela":"/clientes/1320774881","aberto_em":"2026-12-03 14:30:43.57967+00","teste":false,"anexo":true,"plano":0,"etapa":"aguardando","dias_aberto":4.9,"cobranca_em":4,"dias_sem_fala":3.7},{"ticket":"047e0615","tela":"/clientes/1248101487","aberto_em":"2026-12-07 03:04:15.805144+00","teste":false,"anexo":false,"plano":0,"etapa":"aguardando","dias_aberto":1.4,"cobranca_em":7,"dias_sem_fala":0.9}]}}/*FIM*/;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fmt(d){if(!d)return '-';const x=new Date(d);return isNaN(x)?esc(d):x.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+x.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+const fmtG=d=>d?new Date(d).toLocaleString('pt-BR'):'-';
+const DEST={sessao:'Sessão',ekyte:'eKyte',plano:'Plano'};
+const destino=d=>{const k=String(d||'').split(':')[0];return DEST[k]||k||'-'};
+
+/* ---------- Tela 1: WhatsApp e Chat ---------- */
+const ABERTOS=['na-fila','aberta','pronta'];
+const atrasado=t=>t.previsto&&ABERTOS.includes(t.status)&&new Date(t.previsto)<new Date();
+const MSG={
+  nome:'WhatsApp & Chat',titulo:'WhatsApp',
+  etapas:[
+   {id:'na-fila',t:'Na fila',c:'#9b8cff',d:'Aprovado, esperando vaga (máx. 3 sessões ao mesmo tempo)'},
+   {id:'aberta',t:'Aberta',c:'#22d3ee',d:'Em execução: sessão, tarefa no eKyte ou no plano'},
+   {id:'pronta',t:'Pronta',c:'#ffb020',d:'Sessão terminou e deixou a branch; falta juntar'},
+   {id:'concluida',t:'Concluída',c:'#2ee59d',d:'Entregue; falta avisar o solicitante'},
+   {id:'avisada',t:'Avisada',c:'#7aa2ff',d:'Solicitante avisado; ticket fechado'}],
+  filtros:[['todos','Todos'],['whatsapp','WhatsApp'],['chat','Google Chat']],
+  dados:()=>DADOS.mensagens,
+  filtra:(t,f)=>f==='todos'||t.canal===f,
+  etapaDe:t=>t.status,
+  ordem:(a,b)=>b.numero-a.numero,
+  sub:()=>`Rotina <b>Mensagens WhatsApp e Chat</b> · atualizado em <b>${fmtG(DADOS.gerado)}</b>`,
+  card:t=>{
+    const canal=t.canal==='whatsapp'?'<span class="badge wa">WHATSAPP</span>':'<span class="badge chat">GCHAT</span>';
+    return `<div class="tk"><div class="trow"><span class="num">#${esc(t.numero)}</span>${canal}<span class="badge">${esc(destino(t.destino))}</span></div>
+    <div class="oque">${esc(t.oque)}</div>
+    <div class="meta"><span>Aberto</span><b>${fmt(t.aberta_em)}</b>
+    <span>Previsto</span><b class="${atrasado(t)?'late':''}">${fmt(t.previsto)}${atrasado(t)?' · atrasado':''}</b>
+    ${t.concluida_em?`<span>Concluído</span><b>${fmt(t.concluida_em)}</b>`:''}
+    ${t.projeto?`<span>Projeto</span><b>${esc(t.projeto)}</b>`:''}
+    ${t.avisos&&t.avisos.length?`<span>Avisos</span><b>${t.avisos.length}</b>`:''}</div></div>`},
+  pills:ts=>[
+    ['var(--acc)',`${ts.length} tickets`],
+    ['var(--run)',`${ts.filter(t=>ABERTOS.includes(t.status)).length} em andamento`],
+    ['var(--err)',`${ts.filter(atrasado).length} atrasados`],
+    ['var(--ok)',`${ts.filter(t=>t.status==='avisada').length} fechados`]],
+  foot:()=>`<b>Como ler:</b> cada ticket nasce de uma mensagem aprovada pelo André e anda por Na fila → Aberta → Pronta → Concluída → Avisada.
+    Só desenvolvimento passa por <i>Pronta</i> (branch pronta para juntar). Foto gerada em ${fmtG(DADOS.gerado)}; não atualiza sozinha.`
+};
+
+/* ---------- Tela 2: Peretto Ops ---------- */
+const PER={
+  nome:'Peretto Ops',titulo:'Peretto Ops',
+  etapas:[
+   {id:'novo',t:'Novo',c:'#ff7a1a',d:'Aberto, ainda sem resposta nossa'},
+   {id:'respondeu',t:'Respondeu',c:'#22d3ee',d:'O solicitante respondeu; a vez é nossa'},
+   {id:'cumprir',t:'Cumprir',c:'#ffb020',d:'Prometemos algo e ainda não entregamos'},
+   {id:'plano',t:'No plano',c:'#7aa2ff',d:'Virou tarefa do plano, em andamento (a bola está com a gente)'},
+   {id:'aguardando',t:'Aguardando solicitante',c:'#9b8cff',d:'Perguntamos; vira cobrança após 7 dias sem retorno'}],
+  filtros:[['todos','Todos'],['sla','Fora do SLA'],['teste','De teste']],
+  dados:()=>DADOS.peretto.tickets,
+  filtra:(t,f)=>f==='todos'||(f==='sla'&&t.fora_do_sla)||(f==='teste'&&t.teste),
+  etapaDe:t=>t.etapa,
+  ordem:(a,b)=>(b.espera_dias??b.dias_aberto??0)-(a.espera_dias??a.dias_aberto??0),
+  sub:()=>`Suporte do app <b>Operação</b> · fila de <b>${fmtG(DADOS.peretto.fila_gerada)}</b>`,
+  card:t=>{
+    const dias=t.espera_dias!=null?`${t.espera_dias} d esperando a gente`:(t.dias_aberto!=null?`${t.dias_aberto} d aberto`:'-');
+    return `<div class="tk"><div class="trow"><span class="num">#${esc(t.ticket)}</span>
+      ${t.fora_do_sla?'<span class="badge sla">FORA DO SLA</span>':''}${t.teste?'<span class="badge teste">TESTE</span>':''}${t.anexo?'<span class="badge">ANEXO</span>':''}</div>
+    <div class="oque">${esc(t.tela||'(sem tela)')}</div>
+    <div class="meta"><span>Aberto</span><b>${fmt(t.aberto_em)}</b>
+    <span>Tempo</span><b class="${t.fora_do_sla?'late':''}">${dias}</b>
+    ${t.cobranca_em!=null?`<span>Cobrança</span><b>em ${t.cobranca_em} dia(s)</b>`:''}
+    ${t.plano?`<span>Plano</span><b>${t.plano} tarefa(s)</b>`:''}</div></div>`},
+  pills:ts=>[
+    ['var(--acc)',`${ts.length} abertos`],
+    ['var(--run)',`${ts.filter(t=>['novo','respondeu','cumprir'].includes(t.etapa)).length} com a gente`],
+    ['var(--err)',`${ts.filter(t=>t.fora_do_sla).length} fora do SLA`],
+    ['var(--wait)',`${ts.filter(t=>t.etapa==='aguardando').length} aguardando`]],
+  foot:()=>`<b>Como ler:</b> só tickets abertos ou em andamento no Peretto Ops, vindos da fila diária da rotina de triagem.
+    As três primeiras colunas pedem ação nossa; as duas últimas estão em acompanhamento. Sem nome, e-mail ou texto do ticket. Foto da fila de ${fmtG(DADOS.peretto.fila_gerada)}.`
+};
+
+/* ---------- Motor ---------- */
+const TELAS={mensagens:MSG,peretto:PER};
+const hashOk=()=>{const h=location.hash.replace('#','');return TELAS[h]?h:null};
+let tela=hashOk()||'mensagens';
+let filtro='todos';
+const POR_PAGINA=5;
+let pagina={};
+function desenhar(){
+  const T=TELAS[tela];
+  const todos=T.dados();
+  $('#h1em').textContent=T.titulo;
+  $('#sub').innerHTML=T.sub();
+  $('#tabs').innerHTML=Object.entries(TELAS).map(([k,v])=>`<button class="tab ${k===tela?'on':''}" role="tab" data-k="${k}">${v.nome}<small>${v.dados().length}</small></button>`).join('');
+  document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{tela=b.dataset.k;filtro='todos';pagina={};try{location.hash=tela}catch(e){}desenhar()});
+  $('#filtros').innerHTML=T.filtros.map(([k,n])=>`<button class="btn ${k===filtro?'on':''}" data-k="${k}">${n}</button>`).join('');
+  document.querySelectorAll('#filtros .btn').forEach(b=>b.onclick=()=>{filtro=b.dataset.k;pagina={};desenhar()});
+  const ts=todos.filter(t=>T.filtra(t,filtro));
+  $('#board').style.setProperty('--n',T.etapas.length);
+  $('#board').innerHTML=T.etapas.map((e,i)=>{
+    const l=ts.filter(t=>T.etapaDe(t)===e.id).sort(T.ordem);
+    const np=Math.max(1,Math.ceil(l.length/POR_PAGINA));
+    const p=Math.min(Math.max(0,pagina[tela+e.id]||0),np-1);
+    pagina[tela+e.id]=p;
+    const vis=l.slice(p*POR_PAGINA,(p+1)*POR_PAGINA);
+    const nav=np>1?`<div class="pag"><button class="pbtn" data-e="${e.id}" data-d="-1" ${p===0?'disabled':''} aria-label="Página anterior">‹</button>
+      <span>${p+1} / ${np}<small>${p*POR_PAGINA+1}–${p*POR_PAGINA+vis.length} de ${l.length}</small></span>
+      <button class="pbtn" data-e="${e.id}" data-d="1" ${p>=np-1?'disabled':''} aria-label="Próxima página">›</button></div>`:'';
+    return `<section class="col" style="--c:${e.c}"><div class="chead"><span class="tag">${i+1}</span><span class="ctitle">${e.t}</span><span class="cnt">${l.length}</span></div>
+    <p class="cdesc">${e.d}</p>${vis.length?vis.map(T.card).join(''):'<div class="vazio">nenhum ticket</div>'}${nav}</section>`}).join('');
+  document.querySelectorAll('.pbtn').forEach(b=>b.onclick=()=>{const k=tela+b.dataset.e;pagina[k]=(pagina[k]||0)+Number(b.dataset.d);desenhar()});
+  $('#pills').innerHTML=T.pills(ts).map(([c,t])=>`<span class="pill" style="color:${c}">${t}</span>`).join('');
+  $('#foot').innerHTML=T.foot();
+}
+addEventListener('hashchange',()=>{const h=hashOk();if(h&&h!==tela){tela=h;filtro='todos';desenhar()}});
+desenhar();
+</script>
+</body>
+</html>
